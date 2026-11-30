@@ -69,6 +69,10 @@ class FunctionalConfig(AbsorberConfig):
     temperature_variable: str = "dT"  # "dT" or "T_ratio"
     xsec_floor: float = 1e-45  # reference values below this are underflow, not data
 
+    def __post_init__(self):
+        # float32 rounds frequencies near 3e13 Hz to ~2 MHz, and overflows f**3
+        self.frequency_grid = np.asarray(self.frequency_grid, dtype=np.float64)
+
 
 @dataclass
 class FunctionalCoeffs:
