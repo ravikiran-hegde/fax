@@ -404,34 +404,12 @@ def _solve_band_fluxes(
 
     elif band == "lw":
         weights = ddq_aux["weights_hz"]
+        frequency = optical_props["frequency"]
 
-        optical_props["layer_source"] = (
-            xr.apply_ufunc(
-                planck_nu,
-                optical_props["frequency"],
-                atm_ds["temperature_layer"],
-                vectorize=True,
-            )
-            * weights
-        )
-        optical_props["level_source"] = (
-            xr.apply_ufunc(
-                planck_nu,
-                optical_props["frequency"],
-                atm_ds["temperature_level"],
-                vectorize=True,
-            )
-            * weights
-        )
-        optical_props["surface_source"] = (
-            xr.apply_ufunc(
-                planck_nu,
-                optical_props["frequency"],
-                atm_ds["surface_temperature"],
-                vectorize=True,
-            )
-            * weights
-        )
+        # planck_nu broadcasts, so xarray aligns frequency and temperature by name
+        optical_props["layer_source"] = planck_nu(frequency, atm_ds["temperature_layer"]) * weights
+        optical_props["level_source"] = planck_nu(frequency, atm_ds["temperature_level"]) * weights
+        optical_props["surface_source"] = planck_nu(frequency, atm_ds["surface_temperature"]) * weights
         optical_props["surface_source_jacobian"] = xr.zeros_like(
             optical_props["surface_source"]
         )

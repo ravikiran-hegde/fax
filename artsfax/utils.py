@@ -851,6 +851,7 @@ def rayleigh_cross_section(kayser):
 
 def planck_nu(f_grid_hz, temperature):
     """Return Planck Flux in W/m^2/Hz."""
-
+    if hasattr(f_grid_hz, "astype"):
+        f_grid_hz = f_grid_hz.astype(np.float64)  # f**3 overflows int64 and float32
     exponent = PLANCK * f_grid_hz / (BOLTZMANN * temperature)
     return (2 * PLANCK * f_grid_hz**3 / LIGHT_SPEED**2) / np.expm1(exponent)
