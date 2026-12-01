@@ -30,7 +30,7 @@ REF_VMR = 1e-9
 EPS = 1e-200
 
 SELF_SCALING = (
-    {  # unweighted median ratio of self-broadened to air-broadened half-widths
+    {  # median(gamma_self / gamma_air) - 1; training uses arts.self_broadening_excess
         "H2O": 4.078,
         "CO2": 0.282,
         "O3": 0.247,

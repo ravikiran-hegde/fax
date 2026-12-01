@@ -1,10 +1,12 @@
 """Train FAX line models against ARTS line-by-line references."""
 
+import logging
 from pathlib import Path
 
 import numpy as np
 
-from artsfax.constants import REF_VMR, REFERENCE_VMR, SELF_SCALING
+from artsfax.arts import LINE_CUTOFF_HZ, self_broadening_excess
+from artsfax.constants import REF_VMR, REFERENCE_VMR
 from artsfax.functional import FunctionalAbsorber, NoLogFunctionalAbsorber
 from artsfax.utils import (
     DEFAULT_REFERENCE_MEMORY_BUDGET,
@@ -12,6 +14,8 @@ from artsfax.utils import (
     reference_cache_path,
     xsec_relevance_floor,
 )
+
+logger = logging.getLogger(__name__)
 
 # Named training configurations; a band may override any entry.
 TRAINING_CONFIGS = {
@@ -66,9 +70,15 @@ def train_fax(
     """Train a FAX model for one species on a frequency grid in Hz.
 
     The reference in ``reference_dir`` is used if present and computed there
-    otherwise; frequencies already in ``save_path`` are not refitted.
+    otherwise; frequencies already in ``save_path`` are not refitted. The
+    self-broadening excess comes from the catalogue lines reaching the grid.
     """
     ref_vmr = REFERENCE_VMR.get(species, REF_VMR)
+    self_scaling = self_broadening_excess(
+        species,
+        (np.min(frequency_grid) - LINE_CUTOFF_HZ, np.max(frequency_grid) + LINE_CUTOFF_HZ),
+    )
+    logger.info("%s: self-broadening excess %.3f", species, self_scaling)
     reference = reference_cache_path(
         species=species, arts_tag=arts_tag, cache_dir=reference_dir
     )
@@ -89,7 +99,7 @@ def train_fax(
         pressure_form_name=config["pressure_form"],
         temperature_form_name=config["temperature_form"],
         frequency_grid=frequency_grid,
-        self_scaling=SELF_SCALING.get(species, 0.0),
+        self_scaling=self_scaling,
         xsec_floor=xsec_relevance_floor(species),
         temperature_variable=config["temperature_variable"],
         ref_pressure=config["ref_pressure"],

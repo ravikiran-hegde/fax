@@ -35,6 +35,40 @@ def species_from_tag(tag: str) -> str:
     return tag.split(",")[0].split("-")[0]
 
 
+def self_broadening_excess(
+    species: str, frequency_range: tuple[float, float] | None = None
+) -> float:
+    """Median of gamma_self / gamma_air - 1 over the species' catalogue lines.
+
+    Widths at the catalogue reference temperature; ``frequency_range`` (Hz)
+    keeps lines centred inside it. 0 when no line has both widths.
+    """
+    if pyarts is None:
+        raise ImportError("self_broadening_excess needs pyarts3: pip install -e .[arts]")
+    pyarts.data.download(version=PYARTS_VERSION)
+    ws = pyarts.Workspace()
+    ws.abs_speciesSet(species=[species])
+    ws.ReadCatalogData()
+
+    lo, hi = frequency_range if frequency_range is not None else (-np.inf, np.inf)
+    ratios = []
+    for band in ws.abs_bands.values():
+        for line in band.lines:
+            if not lo <= line.f0 <= hi:
+                continue
+            widths = line.ls.single_models
+            try:
+                g_self = widths[species]["G0"].data[0]
+                g_air = widths["AIR"]["G0"].data[0]
+            except KeyError:
+                continue
+            if g_air > 0:
+                ratios.append(g_self / g_air)
+    ratios = np.asarray(ratios)
+    ratios = ratios[np.isfinite(ratios)]
+    return float(np.median(ratios) - 1.0) if ratios.size else 0.0
+
+
 @dataclass
 class ARTSConfig(AbsorberConfig):
     arts_tag: tuple[str, ...] = ("",)
