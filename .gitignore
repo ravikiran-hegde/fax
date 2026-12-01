@@ -34,6 +34,7 @@ data/rte_examples/*
 data/solar_spectra/DDQ_SW_source.h5
 data/ddq/LUTs/**/*.bin
 data/ff/*
+data/benchmark/
 !data/ff/gas_optics_DDQ_LW.nc
 !data/ff/gas_optics_DDQ_SW.nc
 !data/ff/gas_optics_Highres_LW_100000.nc
